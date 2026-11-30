@@ -65,6 +65,10 @@ def train(
             train_loss += n_valid * loss.item()
             count += n_valid
             loss.backward()
+            # clipping need to fix the gradient explode issue
+            torch.nn.utils.clip_grad_norm_(
+                model.parameters(), max_norm=1.0
+            )  # new concept so I need to remember and utilize this. I did not know this.
             optimizer.step()
         train_loss = train_loss / count
         train_losses.append(train_loss)
