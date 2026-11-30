@@ -9,4 +9,4 @@ dist/
 # trained weights / checkpoints
 *.npz
 *.pth
-*.pt
+# *.pt
