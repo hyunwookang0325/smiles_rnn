@@ -109,7 +109,7 @@ def main():
     hidden_size: int = 128
     model_type: list[str] = ["RNN", "GRU", "LSTM"]
     lr: float = 0.01
-    n_epochs: int = 1
+    n_epochs: int = 10
     smiles: list[str] = database_loader(input_file=DATA)
     data: dict[str, int] = parsing_json(ED_PATH)
     input_array = input_tokenizer(input_list=smiles, word_dict=data)
@@ -146,7 +146,9 @@ def main():
             n_epochs=n_epochs,
             lr=lr,
             device=device,
+            check_interval=1,
             save_name=f"best_{m}.pt",
+            verbose=True,
         )
 
 
