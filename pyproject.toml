@@ -1,0 +1,49 @@
+[project]
+name = "smiles_rnn"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/smiles_rnn"]
+
+# ---------------------------------------------------------------- pixi
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["linux-64", "win-64"]
+
+[tool.pixi.dependencies]
+python = "3.12.*"
+numpy = ">=2"
+pandas = ">=2"
+scikit-learn = ">=1.5"
+loguru = "*"
+tqdm = "*"
+
+[tool.pixi.pypi-dependencies]
+smiles_rnn = { path = ".", editable = true }
+
+# local laptop (CPU)
+[tool.pixi.feature.cpu.dependencies]
+pytorch-cpu = ">=2.7"
+
+# Colab GPU (Blackwell G4 needs a CUDA >= 12.8 build)
+[tool.pixi.feature.cuda]
+platforms = ["linux-64"]
+system-requirements = { cuda = "12" }
+
+[tool.pixi.feature.cuda.dependencies]
+pytorch-gpu = ">=2.7"
+cuda-version = "12.9.*"
+
+[tool.pixi.environments]
+default = ["cpu"]
+cuda = ["cuda"]
+
+[tool.pixi.tasks]
+train = "python -m smiles_rnn.train"
+check-gpu = "python -c \"import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else '-', torch.cuda.get_arch_list())\""

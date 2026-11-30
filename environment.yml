@@ -1,0 +1,17 @@
+# conda/mamba equivalent of the pixi "cuda" environment (linux-64, Colab GPU)
+#   conda env create -f environment.yml
+name: smiles_rnn
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - numpy>=2
+  - pandas>=2
+  - scikit-learn>=1.5
+  - loguru
+  - tqdm
+  - pytorch-gpu>=2.7
+  - cuda-version=12.9
+  - pip
+  - pip:
+      - -e .
