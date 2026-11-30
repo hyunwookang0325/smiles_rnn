@@ -1,3 +1,13 @@
+"""One-off vocabulary builder for ZINC250k.
+
+Run once (``python -m smiles_rnn.prepare``) to create:
+    database/word_dict.json : token -> index (encoder, used for training)
+    database/num_dict.json  : index -> token (decoder, used for sampling)
+
+Index 0/1/2 are reserved for PAD_ID / BOS_ID / EOS_ID; the remaining tokens are
+sorted alphabetically and numbered from 3 (total vocab size = 65).
+"""
+
 import json
 import re
 from pathlib import Path
@@ -11,15 +21,19 @@ DATA_ROOT: Path = ROOT / "database"
 DICT_PATH: Path = DATA_ROOT / "word_dict.json"
 
 
-def smi_tokenizer(smi: str) -> str:
-    """
-    Tokenize a SMILES molecule or reaction
+def smi_tokenizer(smi: str) -> list[str]:
+    """Tokenize a SMILES molecule or reaction with a regex.
+
+    Duplicate of ``encoder.smi_tokenizer``; kept here so the script is standalone.
 
     Args:
-        smi (str): input smiles to tokenize
+        smi: Input SMILES to tokenize.
 
     Returns:
-        str: seperated tokens
+        List of tokens whose concatenation equals ``smi``.
+
+    Raises:
+        AssertionError: If the regex fails to cover every character of ``smi``.
     """
     pattern: str = r"(\[[^\]]+]|Br?|Cl?|N|O|S|P|F|I|b|c|n|o|s|p|\(|\)|\.|=|#|-|\+|\\|\/|:|~|@|\?|>|\*|\$|\%[0-9]{2}|[0-9])"
     regex: re.Pattern = re.compile(pattern)
@@ -30,19 +44,35 @@ def smi_tokenizer(smi: str) -> str:
 
 
 def parsing_json(input_file: Path) -> dict[str, int]:
+    """Load a vocabulary JSON file (token -> index).
+
+    Args:
+        input_file: Path to ``word_dict.json``.
+
+    Returns:
+        Parsed dictionary.
+    """
     with open(input_file, "r") as f:
         data: dict[str, int] = json.load(f)
     return data
 
 
-def prepare_dictionary():
+def prepare_dictionary() -> None:
+    """Scan every SMILES in ZINC250k and write the encoder ``word_dict.json``.
+
+    Steps:
+        a. read ``database/zinc250k.csv`` and log the first 10 rows (sanity check)
+        b. tokenize all SMILES and collect the union of tokens
+        c. reserve PAD_ID=0, BOS_ID=1, EOS_ID=2, then assign sorted tokens from 3
+        d. dump to ``database/word_dict.json``
+    """
     # ROOT: Path = Path(__file__).resolve().parents[2]
     # DATA: Path = ROOT / "database" / "zinc250k.csv"
     # DATA_ROOT: Path = ROOT / "database"
     # DICT_PATH: Path = DATA_ROOT / "word_dict.json"
 
     smiles: str = "CC(=O)OC1=CC=CC=C1C(=O)O"  # aspirin smiles
-    tokenized_smiles: str = smi_tokenizer(smiles)
+    tokenized_smiles: list[str] = smi_tokenizer(smiles)
     logger.info(f"Current root: {ROOT}")
     df: pd.DataFrame = pd.read_csv(DATA)
     logger.info(f"lenght of the database: {len(df)}")
@@ -67,7 +97,7 @@ def prepare_dictionary():
         tokens: set[str] = set(smi_tokenizer(smi))
         dict_set = dict_set | tokens
 
-    word_dict: [str, int] = {
+    word_dict: dict[str, int] = {
         "PAD_ID": 0,
         "BOS_ID": 1,
         "EOS_ID": 2,
@@ -88,7 +118,11 @@ def prepare_dictionary():
         json.dump(word_dict, f, indent=4)
 
 
-def prepare_decoder():
+def prepare_decoder() -> None:
+    """Invert ``word_dict.json`` into the decoder ``num_dict.json`` (index -> token).
+
+    The integer keys are serialized as strings by ``json.dump``.
+    """
     data: dict[str, int] = parsing_json(DICT_PATH)
     logger.info(f"dictionary from database: {data}")
     decode_dict: dict[int, str] = {int(v): k for k, v in data.items()}

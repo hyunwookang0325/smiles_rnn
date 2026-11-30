@@ -1,3 +1,19 @@
+"""Dataset construction for character-level SMILES language modeling.
+
+Pipeline:
+    zinc250k.csv -> database_loader() -> list[str]
+        -> input_tokenizer()  -> X: [N, L, V] one-hot (BOS + tokens + PAD)
+        -> output_tokenizer() -> y: [N, L]    token ids (tokens + EOS + IGNORE)
+        -> make_dataset()     -> (train_loader, val_loader)
+
+where N = number of molecules, L = max SMILES string length + 2, V = vocab size (65).
+Input and target are shifted by one step (teacher forcing):
+
+    position :  0     1     2    ...  n      n+1   ...
+    X        :  BOS   t0    t1   ...  t_n-1  PAD   ...
+    y        :  t0    t1    t2   ...  EOS    -100  ...
+"""
+
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +32,14 @@ ED_PATH: Path = DATA_ROOT / "word_dict.json"
 
 
 def database_loader(input_file: Path) -> list[str]:
+    """Load SMILES strings from a CSV file.
+
+    Args:
+        input_file: CSV path that contains a ``smiles`` column.
+
+    Returns:
+        Whitespace-stripped SMILES strings (ZINC250k entries end with ``\n``).
+    """
     df: pd.DataFrame = pd.read_csv(input_file)
     logger.info("The database is successfully imported")
     smiles: list[str] = df["smiles"].str.strip().tolist()
@@ -25,6 +49,22 @@ def database_loader(input_file: Path) -> list[str]:
 
 
 def input_tokenizer(input_list: list[str], word_dict: dict[str, int]) -> np.ndarray:
+    """Encode SMILES into one-hot model inputs prefixed with BOS.
+
+    Layout per molecule: ``[BOS, t0, ..., t_{n-1}, PAD, ..., PAD]``.
+
+    Note:
+        ``max_length`` is computed from the string length (not token count), so it
+        is an upper bound; multi-char tokens such as ``Cl`` or ``[C@@H]`` leave
+        extra PAD positions at the end.
+
+    Args:
+        input_list: SMILES strings, N molecules.
+        word_dict: Token -> index mapping (``word_dict.json``), size V.
+
+    Returns:
+        One-hot array of shape ``[N, L, V]`` (float32), L = max string length + 2.
+    """
     max_length: int = max([len(i) for i in input_list]) + 2
     tmp_list: list[np.ndarray] = [
         np.zeros(shape=(max_length, len(word_dict)), dtype=np.float32)
@@ -47,6 +87,19 @@ def input_tokenizer(input_list: list[str], word_dict: dict[str, int]) -> np.ndar
 
 
 def output_tokenizer(input_list: list[str], word_dict: dict[str, int]) -> np.ndarray:
+    """Encode SMILES into next-token targets terminated with EOS.
+
+    Layout per molecule: ``[t0, ..., t_{n-1}, EOS, -100, ..., -100]``.
+    ``-100`` matches ``nn.CrossEntropyLoss(ignore_index=-100)`` so padded
+    positions do not contribute to the loss.
+
+    Args:
+        input_list: SMILES strings, N molecules (same order as ``input_tokenizer``).
+        word_dict: Token -> index mapping (``word_dict.json``).
+
+    Returns:
+        Integer target array of shape ``[N, L]`` (int64).
+    """
     max_length: int = max([len(i) for i in input_list]) + 2
     tmp_list: list[np.ndarray] = [
         np.zeros(shape=(max_length,), dtype=np.float32) for _ in range(len(input_list))
@@ -73,6 +126,19 @@ def make_dataset(
     ratio: float = 0.3,
     seed: int = 42,
 ) -> tuple[DataLoader, DataLoader]:
+    """Split arrays into train / validation sets and wrap them in DataLoaders.
+
+    Args:
+        input_array: One-hot inputs ``[N, L, V]``.
+        output_array: Target ids ``[N, L]``.
+        batch_size: Mini-batch size B.
+        ratio: Validation fraction passed to ``train_test_split``.
+        seed: Random state for the split.
+
+    Returns:
+        ``(train_loader, val_loader)``; each batch yields
+        ``X: [B, L, V] float32`` and ``y: [B, L] int64``. Only train is shuffled.
+    """
     X_train, X_val, y_train, y_val = train_test_split(
         input_array, output_array, test_size=ratio, random_state=seed
     )
