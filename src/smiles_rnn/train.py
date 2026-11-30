@@ -109,6 +109,7 @@ def train(
 
 def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"
+    torch.manual_seed(42)
     input_size: int = 65
     hidden_size: int = 128
     model_type: list[str] = ["RNN", "GRU", "LSTM"]
