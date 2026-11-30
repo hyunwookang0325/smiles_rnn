@@ -71,8 +71,9 @@ def prepare_dictionary():
         "PAD_ID": 0,
         "BOS_ID": 1,
         "EOS_ID": 2,
-        "IGNORE_ID": -1,
     }
+
+    # "IGNORE_ID": -1,
     logger.info(f"Total length of the dictionary: {len(dict_set)}")
     logger.info(f"Dictionary keys: {dict_set}")
     dict_keys: list[str] = list(dict_set)
@@ -90,7 +91,7 @@ def prepare_dictionary():
 def prepare_decoder():
     data: dict[str, int] = parsing_json(DICT_PATH)
     logger.info(f"dictionary from database: {data}")
-    decode_dict: dict[int, str] = {v: k for k, v in data.items()}
+    decode_dict: dict[int, str] = {int(v): k for k, v in data.items()}
     decode_dict_path: Path = DATA_ROOT / "num_dict.json"
     with open(str(decode_dict_path), "w") as f:
         json.dump(decode_dict, f, indent=4)

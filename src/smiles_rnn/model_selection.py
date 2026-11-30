@@ -11,7 +11,7 @@ from torch.utils.data import DataLoader, TensorDataset
 class RNN(nn.Module):
     def __init__(
         self,
-        input_size: int = 66,
+        input_size: int = 65,
         hidden_size: int = 128,
         batch_first: bool = True,
         seed: int = 42,
@@ -41,7 +41,7 @@ class RNN(nn.Module):
 class GRU(nn.Module):
     def __init__(
         self,
-        input_size: int = 66,
+        input_size: int = 65,
         hidden_size: int = 128,
         batch_first: bool = True,
         seed: int = 42,
@@ -71,7 +71,7 @@ class GRU(nn.Module):
 class LSTM(nn.Module):
     def __init__(
         self,
-        input_size: int = 66,
+        input_size: int = 65,
         hidden_size: int = 128,
         batch_first: bool = True,
         seed: int = 42,
@@ -101,7 +101,7 @@ class LSTM(nn.Module):
 
 def model_selection(
     model_type: str = "rnn",
-    input_size: int = 66,
+    input_size: int = 65,
     hidden_size: int = 128,
     batch_first: bool = True,
 ) -> nn.Module:

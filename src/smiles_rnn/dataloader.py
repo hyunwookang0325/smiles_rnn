@@ -60,7 +60,7 @@ def output_tokenizer(input_list: list[str], word_dict: dict[str, int]) -> np.nda
         num = word_dict["EOS_ID"]
         output_array[i][j + 1] = num
         for n in range(j + 2, max_length):
-            num = word_dict["IGNORE_ID"]
+            num = -100  # replace IGNORE_ID as typical ID
             output_array[i][n] = num
 
     return output_array
