@@ -8,6 +8,11 @@ from tqdm import tqdm
 from .dataloader import *
 from .model_selection import *
 
+ROOT: Path = Path(__file__).resolve().parents[2]
+DATA_ROOT: Path = ROOT / "database"
+DATA: Path = DATA_ROOT / "zinc250k.csv"
+ED_PATH: Path = DATA_ROOT / "word_dict.json"
+
 IGNORE_ID: int = -100
 
 
@@ -105,6 +110,11 @@ def main():
     model_type: list[str] = ["RNN", "GRU", "LSTM"]
     lr: float = 0.01
     n_epochs: int = 1
+    smiles: list[str] = database_loader(input_file=DATA)
+    data: dict[str, int] = parsing_json(ED_PATH)
+    input_array = input_tokenizer(input_list=smiles, word_dict=data)
+    output_array = output_tokenizer(input_list=smiles, word_dict=data)
+    train_loader, val_loader = make_dataset(input_array, output_array)
 
     for m in model_type:
         if m == "RNN":
