@@ -138,6 +138,8 @@ def main():
             )
 
         train(
+            train_loader=train_loader,
+            val_loader=val_loader,
             model=model,
             optimizer=optimizer,
             loss_fn=loss_fn,
